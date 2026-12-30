@@ -1,26 +1,31 @@
-import React from 'react'
-import { useSelector } from 'react-redux'
-import VideoBackground from './VideoBackground'
-import VideoTitle from './VideoTitle'
+import React from "react";
+import { useSelector } from "react-redux";
+import useMovieTrailer from "../hooks/useMovieTrailer";
+import VideoBackground from "./VideoBackground";
+import VideoTitle from "./VideoTitle";
 
-const MainContainer = ({ selectedMovie, onPlayClick, playWithAudio }) => {
-  const movies = useSelector(store => store.movies?.nowPlayingMovies);
-  if (!movies) return null;
+const MainContainer = ({ selectedMovie, onPlayClick, playWithAudio, loading }) => {
+  const nowPlaying = useSelector((store) => store.movies["now-playing"]);
+  const movie = selectedMovie || nowPlaying?.[0];
+  const videoId = useMovieTrailer(movie?.id);
+  if (!movie) {
+    return loading && !nowPlaying ? (
+      <div className="w-full aspect-video md:max-h-[80vh] bg-white/5 animate-pulse" />
+    ) : null;
+  }
 
-  const mainMovie = selectedMovie || movies[0]; // Default to first movie
-  const { original_title, overview, poster_path, id } = mainMovie;
-
+  // Phones show the text below the trailer, larger screens show it on top
   return (
-    <div>
+    <section className="relative overflow-hidden md:h-[56.25vw] md:max-h-[80vh] md:min-h-[26rem]">
+      <VideoBackground videoId={videoId} posterPath={movie.posterPath} playWithAudio={playWithAudio} />
       <VideoTitle
-        title={original_title}
-        overview={overview}
-        path={poster_path}
+        title={movie.originalTitle}
+        overview={movie.overview}
+        canPlay={Boolean(videoId)}
         onPlayClick={onPlayClick}
       />
-      <VideoBackground movieid={id} playWithAudio={playWithAudio} />
-    </div>
+    </section>
   );
 };
 
-export default MainContainer
+export default MainContainer;

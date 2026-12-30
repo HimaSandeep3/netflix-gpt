@@ -1,23 +1,25 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { removeUser } from "./userSlice";
 
-const gptSlice=createSlice({
-    name: "gpt",
-    initialState: {
-        showGPTSearch:false,
-        movieResults:null,
-        movieNames:null
+const initialState = {
+  showGPTSearch: false,
+  results: null, // [{ title, movies }]
+};
+
+const gptSlice = createSlice({
+  name: "gpt",
+  initialState,
+  reducers: {
+    toggleGPTSearchView: (state) => {
+      state.showGPTSearch = !state.showGPTSearch;
+      state.results = null;
     },
-    reducers: {
-        toggleGPTSearchView: (state) => {
-            state.showGPTSearch =!state.showGPTSearch;
-        },
-        addGPTMovieResults:(state,action)=>{
-            const{movieNames,movieResults}=action.payload;
-            state.movieResults=movieResults;
-            state.movieNames=movieNames;
-        }
+    setGPTResults: (state, action) => {
+      state.results = action.payload;
     },
+  },
+  extraReducers: (builder) => builder.addCase(removeUser, () => initialState),
 });
 
-export const { toggleGPTSearchView,addGPTMovieResults } = gptSlice.actions;
+export const { toggleGPTSearchView, setGPTResults } = gptSlice.actions;
 export default gptSlice.reducer;

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AiMovieFinder.Api.Tests/AiMovieFinder.Api.Tests.csproj" />
+  <Project Path="AiMovieFinder.Api/AiMovieFinder.Api.csproj" />
+</Solution>

@@ -2,11 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    @apply bg-black text-white antialiased;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-orange-400;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-orange-600 enabled:hover:bg-orange-500;
+  }
+  .btn-secondary {
+    @apply btn bg-white/10 enabled:hover:bg-white/20;
+  }
+  .card {
+    @apply w-full max-w-md p-6 mx-auto border shadow-2xl sm:p-8 rounded-2xl border-white/10 bg-slate-950/80;
+  }
+  .page-x {
+    @apply px-4 sm:px-6 lg:px-10;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

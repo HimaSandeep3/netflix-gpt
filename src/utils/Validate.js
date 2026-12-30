@@ -1,39 +1,26 @@
-export const validateEmailAndPassword = (email, password) => {
-    const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/;
-    const passwordRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,}$/;
-    if (!emailRegex.test(email)) {
-      return "Invalid Email";
-    }
-    if (!passwordRegex.test(password)) {
-      return "Invalid Password";
-    }
-    return null;
-};
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_REGEX = /^[\p{L}\p{M}\s'\u2019.-]+$/u;
+const PASSWORD_REGEX = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/;
 
-export const validateForm = (email, password, fName) => {
-    const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/;
-    const passwordRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,}$/;
-    const nameRegex = /^[a-zA-Z\s]+$/;
+export const PASSWORD_RULES =
+  "At least 8 characters, with an uppercase letter, a lowercase letter and a number";
 
-    if (!fName || fName.trim() === "") {
-      return "Full Name is required";
-    }
-    if (!nameRegex.test(fName)) {
-      return "Invalid Full Name (only letters and spaces allowed)";
-    }
-    if (!emailRegex.test(email)) {
-      return "Invalid Email";
-    }
-    if (!passwordRegex.test(password)) {
-      return "Invalid Password";
-    }
-    return null;
-};
+export const validateEmail = (email) =>
+  EMAIL_REGEX.test(email) ? null : "Invalid Email";
 
-export const validateEmail = (email) => {
-  const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/;
-  if (!emailRegex.test(email)) {
-    return "Invalid Email";
+// Password rules apply at sign-up only; Firebase verifies the password at sign-in
+export const validateSignIn = (email, password) =>
+  validateEmail(email) ?? (password ? null : "Password is required");
+
+export const validateSignUp = (email, password, fullName) => {
+  if (!fullName.trim()) {
+    return "Full Name is required";
   }
-  return null;
-}
+  if (!NAME_REGEX.test(fullName)) {
+    return "Full Name can only contain letters, spaces, apostrophes, dots and hyphens";
+  }
+  return (
+    validateEmail(email) ??
+    (PASSWORD_REGEX.test(password) ? null : `Invalid Password. ${PASSWORD_RULES}.`)
+  );
+};
