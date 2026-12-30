@@ -7,6 +7,7 @@ import { getRecommendations } from "../utils/api";
 import { changeLanguage } from "../utils/configSlice";
 import { SUPPORTED_LANGUAGES } from "../utils/constants";
 import { setGPTResults } from "../utils/gptSlice";
+import SlowNotice from "./SlowNotice";
 
 const MIN_LENGTH = 3;
 const MAX_LENGTH = 200; // must match the API
@@ -101,6 +102,7 @@ const GPTSearchBar = () => {
           ))}
         </select>
       </div>
+      {loading && <SlowNotice />}
       {error && <p role="alert" className="mt-3 text-center text-red-400">{error}</p>}
     </div>
   );

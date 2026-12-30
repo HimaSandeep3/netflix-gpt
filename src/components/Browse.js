@@ -1,17 +1,19 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import useMovies from "../hooks/useMovies";
+import useMovies, { CATEGORIES } from "../hooks/useMovies";
 import { toggleGPTSearchView } from "../utils/gptSlice";
 import GPTSearch from "./GPTSearch";
 import Layout from "./Layout";
 import MainContainer from "./MainContainer";
 import SecondaryContainer from "./SecondaryContainer";
+import SlowNotice from "./SlowNotice";
 
 const Browse = () => {
   const [selectedMovie, setSelectedMovie] = useState(null);
   const [playWithAudio, setPlayWithAudio] = useState(false);
   const { failed, retry } = useMovies();
   const showGPTSearch = useSelector((store) => store.gpt.showGPTSearch);
+  const loaded = useSelector((store) => CATEGORIES.some(({ id }) => store.movies[id]));
   const dispatch = useDispatch();
 
   const handleMovieClick = (movie) => {
@@ -38,6 +40,7 @@ const Browse = () => {
               </button>
             </div>
           )}
+          {!failed && !loaded && <SlowNotice />}
           <MainContainer
             selectedMovie={selectedMovie}
             playWithAudio={playWithAudio}

@@ -1,0 +1,18 @@
+# Hosts the API on Render's free plan. Render asks for the two keys when you deploy.
+services:
+  - type: web
+    name: flickgenie-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - api/**
+    envVars:
+      - key: Tmdb__AccessToken
+        sync: false
+      - key: Gemini__ApiKey
+        sync: false

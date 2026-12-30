@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
 import configReducer from "../utils/configSlice";
@@ -13,7 +13,12 @@ jest.mock("../utils/Firebase", () => ({
 }));
 
 const movie = (id, originalTitle) => ({ id, originalTitle, overview: "", posterPath: `/${id}.jpg` });
-const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+const reply = (status, body, type = "application/json") => ({
+  ok: status < 400,
+  status,
+  headers: { get: () => type },
+  json: async () => body,
+});
 const trailer = () => screen.queryByTitle("Movie trailer")?.getAttribute("src");
 
 const renderBrowse = () => {
@@ -63,6 +68,25 @@ test("survives an empty list and a failure, then recovers on retry", async () =>
   fireEvent.click(screen.getByText("Try again"));
   expect(await screen.findByAltText("Heat")).toBeInTheDocument();
   expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+});
+
+test("waits for a sleeping server and says so", async () => {
+  jest.useFakeTimers();
+  try {
+    const awake = routes;
+    const asleep = () => reply(504, null, "text/html");
+    routes = Object.fromEntries(Object.keys(awake).map((path) => [path, asleep]));
+    renderBrowse();
+    for (let i = 0; i < 6; i++) await act(async () => jest.advanceTimersByTime(1000));
+    expect(screen.getByText(/Waking up the server/)).toBeInTheDocument();
+
+    routes = awake;
+    for (let i = 0; i < 6; i++) await act(async () => jest.advanceTimersByTime(1000));
+    expect(screen.getByAltText("Heat")).toBeInTheDocument();
+    expect(screen.queryByText(/Waking up the server/)).not.toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("refreshes a token issued before the email was verified", async () => {
