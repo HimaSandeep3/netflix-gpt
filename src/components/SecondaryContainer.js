@@ -1,19 +1,18 @@
-import React from 'react'
-import MovieList from './MovieList'
-import { useSelector } from 'react-redux'
+import React from "react";
+import { useSelector } from "react-redux";
+import { CATEGORIES } from "../hooks/useMovies";
+import MovieList from "./MovieList";
 
-const SecondaryContainer = ({onMovieClick  }) => {
+const SecondaryContainer = ({ onMovieClick, loading }) => {
   const movies = useSelector((store) => store.movies);
 
   return (
-    <div className="overflow-x-hidden w-full h-full z-10 space-y-8 bg-black">
-      <MovieList title="Now Playing" movies={movies?.nowPlayingMovies} onMovieClick={onMovieClick }/>
-      <MovieList title="Popular" movies={movies?.popularMovies} onMovieClick={onMovieClick }/>
-      <MovieList title="Top Rated" movies={movies?.topRatedMovies} onMovieClick={onMovieClick }/>
-      <MovieList title="Upcoming" movies={movies?.upComingMovies} onMovieClick={onMovieClick }/>
+    <div className="w-full py-8 space-y-8 lg:space-y-10">
+      {CATEGORIES.filter(({ id }) => (movies[id] ? movies[id].length > 0 : loading)).map(({ id, title }) => (
+        <MovieList key={id} title={title} movies={movies[id]} onMovieClick={onMovieClick} />
+      ))}
     </div>
   );
 };
 
-
-export default SecondaryContainer
+export default SecondaryContainer;

@@ -1,29 +1,24 @@
-import { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-import { API_OPTIONS } from '../utils/constants';
-import { addTrailer } from '../utils/movieSlice';
+import { useState, useEffect } from "react";
+import { getTrailerKey } from "../utils/api";
 
-const useMovieTrailer = (movieid) => {
-  const dispatch = useDispatch();
-  const [videoId, setVideoId] = useState(null);
-
-  const getMovieTrailer = async () => {
-    const data = await fetch(`https://api.themoviedb.org/3/movie/${movieid}/videos?language=en-US`, API_OPTIONS);
-    const response = await data.json();
-    const movieTrailer = response.results.find((video) => video.type === "Trailer");
-    if (movieTrailer) {
-      setVideoId(movieTrailer.key);
-      dispatch(addTrailer(movieTrailer.key)); // store video ID
-    }
-  };
+const useMovieTrailer = (movieId) => {
+  const [trailer, setTrailer] = useState(null);
 
   useEffect(() => {
-    if (movieid) {
-      getMovieTrailer(); // Always fetch on movieid change
-    }
-  }, [movieid]);
+    if (!movieId) return;
+    const controller = new AbortController();
+    getTrailerKey(movieId, controller.signal)
+      .then((key) => {
+        if (!controller.signal.aborted) setTrailer({ movieId, key });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error("Could not load trailer:", error.message);
+      });
+    return () => controller.abort();
+  }, [movieId]);
 
-  return videoId;
+  // Never return the previous movie's trailer
+  return trailer?.movieId === movieId ? trailer?.key : null;
 };
 
 export default useMovieTrailer;

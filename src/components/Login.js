@@ -1,211 +1,163 @@
-import React, { useState, useRef } from "react";
-import Header from "./Header";
-import { validateForm, validateEmailAndPassword, validateEmail } from "../utils/Validate";
-import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "../utils/Firebase";
+import React, { useState } from "react";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  updateProfile,
+} from "firebase/auth";
 import { useDispatch } from "react-redux";
+import { auth } from "../utils/Firebase";
+import { authErrorMessage } from "../utils/authErrors";
+import { APP_NAME } from "../utils/constants";
 import { addUser } from "../utils/userSlice";
-import { DASHBOARD_IMG, USER_IMG } from "../utils/constants";
+import { PASSWORD_RULES, validateEmail, validateSignIn, validateSignUp } from "../utils/Validate";
+import Layout from "./Layout";
+
+const TITLES = { signIn: "Sign In", signUp: "Sign Up", reset: "Reset Password" };
+const INPUT_CLASS = 
+  "block w-full px-4 py-3 mb-4 text-base border rounded-lg bg-white/5 border-white/10 placeholder:text-gray-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500";
+const LINK_CLASS = "font-semibold text-orange-400 hover:underline";
 
 const Login = () => {
-  const [showSignUp, setShowSignUp] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-  const [forgotPassword, setForgotPassword] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
   const dispatch = useDispatch();
-  const fName = useRef(null);
-  const email = useRef(null);
-  const password = useRef(null);
+  const [mode, setMode] = useState("signIn");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const toggleSignUp = () => {
-    setShowSignUp(!showSignUp);
+  const switchMode = (newMode) => {
+    setMode(newMode);
     setErrorMsg(null);
+    setSuccessMsg(null);
   };
 
-  const submitForm = () => {
-    if (showSignUp) {
-      const res = validateForm(email.current.value, password.current.value, fName.current.value);
-      setErrorMsg(res);
-      if (res) {
-        return;
-      }
-      createUserWithEmailAndPassword(auth, email.current.value, password.current.value)
-        .then((userCredential) => {
-          const user = userCredential.user;
-          updateProfile(user, {
-            displayName: fName.current.value,
-            photoURL: USER_IMG,
-          })
-            .then(() => {
-              const { uid, email, displayName, photoURL } = auth.currentUser;
-              dispatch(addUser({ uid: uid, email: email, displayName: displayName, photoURL: photoURL }));
-              sendEmailVerification(auth.currentUser)
-                .then(() => {
-                  console.log("Email verification sent!");
-                })
-                .catch((error) => {
-                  setErrorMsg("Error sending email verification:", error);
-                  console.log("Error sending email verification:", error);
-                });
-            })
-            .catch((error) => {
-              setErrorMsg(error.message);
-            });
-        })
-        .catch((error) => {
-          const errorMessage = error.message;
-          if (errorMessage) setErrorMsg("Email already exists");
-        });
-    } else {
-      const res = validateEmailAndPassword(email.current.value, password.current.value);
-      setErrorMsg(res);
-      if (res) {
-        return;
-      }
-      signInWithEmailAndPassword(auth, email.current.value, password.current.value)
-        .then((userCredential) => {
-          const user = userCredential.user;
-          console.log(user);
-        })
-        .catch((error) => {
-          const errorMessage = error.message;
-          if (errorMessage.includes("password")) {
-            setErrorMsg("Invalid Email or Password");
-            setForgotPassword(true);
-          } else {
-            setErrorMsg("Invalid Email or Password");
-          }
-        });
+  const validate = () => {
+    if (mode === "signUp") return validateSignUp(email.trim(), password, fullName);
+    if (mode === "signIn") return validateSignIn(email.trim(), password);
+    return validateEmail(email.trim());
+  };
+
+  const signUp = async () => {
+    const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    try {
+      await updateProfile(user, { displayName: fullName.trim() });
+      dispatch(addUser(user));
+      await sendEmailVerification(user);
+    } catch (error) {
+      // The account exists by now, and the verification screen can resend the email
+      console.error("Could not finish account setup:", error.code);
     }
   };
 
-  const handleForgotPassword = () => {
-    const res = validateEmail(forgotEmail);
-    setErrorMsg(res);
-    if (res) {
-      return;
+  const resetPassword = async () => {
+    await sendPasswordResetEmail(auth, email.trim());
+    setMode("signIn");
+    setSuccessMsg("If an account exists for that email, a password reset link has been sent.");
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSuccessMsg(null);
+    const invalid = validate();
+    setErrorMsg(invalid);
+    if (invalid) return;
+
+    setSubmitting(true);
+    try {
+      if (mode === "signUp") await signUp();
+      else if (mode === "signIn") await signInWithEmailAndPassword(auth, email.trim(), password);
+      else await resetPassword();
+    } catch (error) {
+      setErrorMsg(authErrorMessage(error));
     }
-    sendPasswordResetEmail(auth, forgotEmail)
-      .then(() => {
-        console.log("Password reset email sent!");
-        setForgotPassword(false);
-      })
-      .catch((error) => {
-        setErrorMsg(error.message);
-      });
+    setSubmitting(false);
   };
 
   return (
-    <div className="h-screen bg-black">
-      <Header />
-      <div className="absolute top-0 left-0 w-full h-full">
-        <img
-          src={DASHBOARD_IMG}
-          alt="dashBoard_img"
-          className="object-cover w-full h-full"
-        />
-      </div>
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-fit">
-        <div className="bg-black opacity-75 p-8 rounded-md shadow-md w-96">
-          <h1 className="text-white text-3xl font-bold mb-6">
-            {showSignUp ? "Sign Up" : "Sign In"}
-          </h1>
-          <form onSubmit={(e) => e.preventDefault()}>
-            {showSignUp && (
-              <div className="mb-4">
-                <input
-                  ref={fName}
-                  type="text"
-                  placeholder="Full Name"
-                  className="block w-full p-2 text-lg text-white bg-gray-800 rounded-md"
-                />
-              </div>
+    <Layout>
+      <div className="flex flex-col items-center justify-center flex-1 gap-8 py-10 page-x lg:flex-row lg:gap-20">
+        <div className="max-w-xl text-center lg:text-left">
+          <p className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-6xl">
+            Find your next <span className="text-orange-500">favorite movie</span>
+          </p>
+          <p className="mt-3 text-gray-300 text-balance sm:text-lg lg:mt-5">
+            Watch trailers, or describe what you feel like watching and let AI pick for you.
+          </p>
+        </div>
+        <div className="card lg:mx-0">
+          <h1 className="mb-6 text-2xl font-bold sm:text-3xl">{TITLES[mode]}</h1>
+          <form onSubmit={handleSubmit} noValidate>
+            {mode === "signUp" && (
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                aria-label="Full Name"
+                autoComplete="name"
+                className={INPUT_CLASS}
+              />
             )}
-            {forgotPassword ? (
-              <div className="mb-8 ">
-                <p className="text-white text-lg mb-4">
-                  Enter your Email to reset your password
-                </p>
-                <input
-                  type="email"
-                  value={forgotEmail}
-                  onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="Email"
-                  className="block w-full p-2 text-lg text-white bg-gray-800 rounded-md"
-                />
-                <button
-                  type="button"
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md shadow-md w-full mt-5"
-                  onClick={handleForgotPassword}
-                >
-                  Send Password Reset Email
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="mb-4">
-                  <input
-                    ref={email}
-                    type="email"
-                    placeholder="Email"
-                    className="block w-full p-2 text-lg text-white bg-gray-800 rounded-md"
-                  />
-                </div>
-                <div className="mb-8">
-                  <input
-                    ref={password}
-                    type="password"
-                    placeholder="Password"
-                    className="block w-full p-2 text-lg text-white bg-gray-800 rounded-md"
-                  />
-                </div>
-              </>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
+              className={INPUT_CLASS}
+            />
+            {mode !== "reset" && (
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                aria-label="Password"
+                autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+                className={INPUT_CLASS}
+              />
             )}
-            <p className="text-red-500 text-lg mb-4 font-bold">{errorMsg}</p>
-            {forgotPassword ? (
-              <button
-                type="button"
-                className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md shadow-md w-full"
-                onClick={() => setForgotPassword(false)}
-              >
-                Back to Sign In
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md shadow-md w-full"
-                onClick={submitForm}
-              >
-                {showSignUp ? "Sign Up" : "Sign In"}
-              </button>
-            )}
+            {mode === "signUp" && <p className="mb-4 text-sm text-gray-400">{PASSWORD_RULES}</p>}
+            {errorMsg && <p role="alert" className="mb-4 text-sm font-semibold text-red-400">{errorMsg}</p>}
+            {successMsg && <p role="status" className="mb-4 text-sm font-semibold text-green-400">{successMsg}</p>}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 btn-primary"
+            >
+              {mode === "reset" ? "Send Password Reset Email" : TITLES[mode]}
+            </button>
           </form>
-          {showSignUp && (
-            <p onClick={toggleSignUp} className="text-gray-400 text-sm mt-4">
-              Already a member? <span className="text-blue-500 cursor-pointer">Sign In now.</span>
-            </p>
-          )}
-          {!showSignUp && !forgotPassword && (
-            <p className="text-gray-400 text-sm mt-4" onClick={toggleSignUp}>
-              {showSignUp ? "Already a member? " : "New to Netflix? "}
-              <span className="text-blue-500 cursor-pointer">
-                {showSignUp ? "Sign in now." : "Sign Up now."}
-              </span>
-            </p>
-          )}
-          {!showSignUp && !forgotPassword && (
-            <p className="text-gray-400 text-sm mt-4">
-              <span
-                className="text-blue-500 cursor-pointer"
-                onClick={() => setForgotPassword(true)}
-              >
-                Forgot Password?
-              </span>
-            </p>
-          )}
+          <div className="mt-4 space-y-3 text-sm text-gray-400">
+            {mode === "signIn" ? (
+              <>
+                <p>
+                  New to {APP_NAME}?{" "}
+                  <button type="button" className={LINK_CLASS} onClick={() => switchMode("signUp")}>
+                    Sign Up now.
+                  </button>
+                </p>
+                <button type="button" className={LINK_CLASS} onClick={() => switchMode("reset")}>
+                  Forgot Password?
+                </button>
+              </>
+            ) : (
+              <p>
+                Already a member?{" "}
+                <button type="button" className={LINK_CLASS} onClick={() => switchMode("signIn")}>
+                  Sign In now.
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </Layout>
   );
 };
 
