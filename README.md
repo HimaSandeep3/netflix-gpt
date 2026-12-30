@@ -2,6 +2,24 @@
 
 A website to browse movies, watch trailers and get AI movie suggestions. Type what you feel like watching, such as "funny space movies", and the AI picks for you.
 
+**Live site: https://flick-genie.netlify.app**
+
+If nobody has visited for a while, the first load can take about a minute.
+
+## Screenshots
+
+**Browse movies and watch trailers**
+
+![Home page with a movie trailer and a row of movies now playing](docs/screenshots/home.png)
+
+**Ask AI for suggestions**
+
+![AI search results for "funny space movies"](docs/screenshots/ai-search.png)
+
+**On a phone**
+
+<img src="docs/screenshots/mobile.png" alt="Home page on a phone" width="300">
+
 ## Features
 
 - Sign up and sign in with email
